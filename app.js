@@ -326,7 +326,7 @@ function exportarPDF() {
     const progresoText = document.getElementById('metric-progreso').innerText;
 
     // Diseño del Encabezado
-    doc.setFillColor(59, 130, 246); // Azul acento de nuestra paleta
+    doc.setFillColor(0, 0, 0); // Encabezado en Negro
     doc.rect(0, 0, 297, 35, 'F');
 
     // Textos y Logo del Encabezado
