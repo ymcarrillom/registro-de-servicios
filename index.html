@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dashboard para la gestión de asistencia de voluntarios de la iglesia.">
+    <title>Dashboard de Voluntarios</title>
+    <!-- Incluir fuentes premium de Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Librerías para exportar a PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="logo_b64.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header>
+            <div class="header-content">
+                <div class="header-brand">
+                    <img alt="Conexión con el Cielo" class="app-logo" id="main-logo"
+                        onerror="this.style.display='none'">
+                    <h1>Voluntarios Conexión con el cielo</h1>
+                </div>
+                <div class="header-actions">
+                    <span id="last-update" class="last-update">Actualizando...</span>
+                    <button id="btn-export-pdf" class="btn btn-primary" aria-label="Exportar a PDF">
+                        <svg viewBox="0 0 24 24" fill="none" class="icon" aria-hidden="true">
+                            <path
+                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        Exportar PDF
+                    </button>
+                    <!-- Botón Refresh -->
+                    <button id="btn-refresh" class="btn btn-glass" aria-label="Actualizar datos">
+                        <svg viewBox="0 0 24 24" fill="none" class="icon" aria-hidden="true">
+                            <path
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        Refrescar
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN DASHBOARD -->
+        <main>
+            <!-- Sistema de Notificaciones (Toasts) -->
+            <div id="toast" class="toast hidden"></div>
+
+            <!-- Global Metrics Cards -->
+            <section class="metrics-grid">
+                <div class="metric-card shadow-glass">
+                    <div class="metric-icon metric-icon-blue">
+                        <svg viewBox="0 0 24 24" fill="none" class="icon-lg">
+                            <path
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3>Total Voluntarios</h3>
+                        <p id="metric-voluntarios" class="metric-value">0</p>
+                    </div>
+                </div>
+                <div class="metric-card shadow-glass">
+                    <div class="metric-icon metric-icon-green">
+                        <svg viewBox="0 0 24 24" fill="none" class="icon-lg">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3>Servicios Registrados</h3>
+                        <p id="metric-servicios" class="metric-value">0</p>
+                    </div>
+                </div>
+                <div class="metric-card shadow-glass" style="flex-direction: column; align-items: flex-start;">
+                    <div style="display: flex; gap: 1rem; align-items: center; width: 100%;">
+                        <div class="metric-icon metric-icon-purple">
+                            <svg viewBox="0 0 24 24" fill="none" class="icon-lg">
+                                <path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <div style="flex:1">
+                            <h3 style="margin-bottom:0">Progreso Global</h3>
+                            <p id="metric-progreso" class="metric-value">0%</p>
+                        </div>
+                    </div>
+                    <div class="progress-bar-container mt-1">
+                        <div id="progreso-global-fill" class="progress-bar-fill progress-fill-purple" style="width: 0%">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Table and Filters Zone -->
+            <section class="data-section shadow-glass">
+                <div class="filters-container">
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" fill="none" class="search-icon">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <input type="text" id="search-input" class="form-input" placeholder="Buscar voluntario...">
+                    </div>
+                    <select id="filter-equipo" class="form-input select-input" aria-label="Filtrar por ministerio">
+                        <option value="">Todos los ministerios</option>
+                    </select>
+                    <div class="loader hidden" id="main-loader" aria-label="Cargando"></div>
+                </div>
+
+                <div class="table-container">
+                    <table id="volunteers-table">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Ministerio</th>
+                                <th>Avance / Meta</th>
+                                <th>Progreso</th>
+                                <th>Última Asistencia</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- Filas generadas por JS -->
+                        </tbody>
+                    </table>
+
+                    <div id="empty-state" class="empty-state hidden">
+                        <div class="empty-icon">📂</div>
+                        <p>No se encontraron resultados para los filtros actuales.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal para Marcar Asistencia -->
+    <div id="modal-asistencia" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-content shadow-glass">
+            <div class="modal-header">
+                <h2 id="modal-title">Registrar Asistencia</h2>
+                <button id="btn-close-modal" class="btn-icon" aria-label="Cerrar modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-subtitle">Voluntario: <strong id="modal-vol-name" class="highlight-text"></strong></p>
+                <form id="form-asistencia">
+                    <input type="hidden" id="modal-vol-id">
+
+                    <div class="form-group">
+                        <label for="fecha-servicio">Fecha del Servicio <span class="badge-sm">Jue-Dom</span></label>
+                        <input type="date" id="fecha-servicio" class="form-input" required>
+                        <small class="error-msg" id="fecha-error" aria-live="polite"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="comentario">Comentario (Opcional)</label>
+                        <textarea id="comentario" class="form-input" rows="2"
+                            placeholder="Ej: Llegó tarde 10 mins, cambio de turno, etc..."></textarea>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="button" id="btn-cancel" class="btn btn-secondary">Cancelar</button>
+                        <button type="submit" id="btn-submit" class="btn btn-primary">Guardar Registro</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuración del Script y Lógica del Frontend -->
+    <script>
+        // Cargar la imagen base64 dinámicamente
+        document.getElementById('main-logo').src = logoBase64;
+    </script>
+    <script src="app.js"></script>
+</body>
+
+</html>
